@@ -1,3 +1,7 @@
+import Link from 'next/link';
+import { ChevronLeft } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
+import { UptimeStrip } from '@/components/uptime-strip';
 import { notFound } from 'next/navigation';
 import { getServiceDetail } from '@/lib/actions/services';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,46 +19,68 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{service.name}</h1>
-        <p className="text-muted-foreground">{service.healthUrl}</p>
-      </div>
+      <Link href="/services" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ChevronLeft className="size-4" aria-hidden />
+        Services
+      </Link>
+      <PageHeader title={service.name} description={service.healthUrl}>
+        <StatusBadge status={service.status} className="text-sm" />
+      </PageHeader>
+
+      {service.status !== 'ONLINE' && service.lastError && (
+        <p className="break-words rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+          <strong>Dernière erreur :</strong> {service.lastError}
+        </p>
+      )}
+
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          ['Temps de réponse', service.lastResponseMs != null ? `${service.lastResponseMs} ms` : '—'],
+          ['Code HTTP', service.lastStatusCode ?? '—'],
+          ['Seuil de lenteur', `${service.degradedMs} ms`],
+          ['Dernière vérification', service.lastCheckedAt ? format(service.lastCheckedAt, 'dd/MM HH:mm') : '—'],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <Card>
-        <CardHeader><CardTitle>Résumé</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-4">
-          <div><p className="text-sm text-muted-foreground">Statut</p><StatusBadge status={service.status} /></div>
-          <div><p className="text-sm text-muted-foreground">Réponse</p><p className="font-semibold">{service.lastResponseMs ?? '—'} ms</p></div>
-          <div><p className="text-sm text-muted-foreground">Code HTTP</p><p className="font-semibold">{service.lastStatusCode ?? '—'}</p></div>
-          <div><p className="text-sm text-muted-foreground">Dernière vérif.</p><p className="font-semibold">{service.lastCheckedAt ? format(service.lastCheckedAt, 'dd/MM/yyyy HH:mm', { locale: fr }) : '—'}</p></div>
-        </CardContent>
+        <CardHeader><CardTitle>Disponibilité récente</CardTitle></CardHeader>
+        <CardContent><UptimeStrip checks={service.healthChecks} /></CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Historique health checks</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Historique des vérifications</CardTitle></CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead>Réponse</TableHead>
-                <TableHead>Code</TableHead>
-                <TableHead>Erreur</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {service.healthChecks.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>{format(c.checkedAt, 'dd/MM HH:mm:ss', { locale: fr })}</TableCell>
-                  <TableCell><StatusBadge status={c.status} /></TableCell>
-                  <TableCell>{c.responseMs} ms</TableCell>
-                  <TableCell>{c.statusCode ?? '—'}</TableCell>
-                  <TableCell className="max-w-xs truncate text-muted-foreground">{c.errorMessage ?? '—'}</TableCell>
+          {service.healthChecks.length === 0 ? (
+            <p className="text-muted-foreground">Aucune vérification pour le moment.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Statut</TableHead>
+                  <TableHead className="text-right">Réponse</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Code</TableHead>
+                  <TableHead className="hidden md:table-cell">Erreur</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody className="tabular-nums">
+                {service.healthChecks.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell>{format(c.checkedAt, 'dd/MM HH:mm', { locale: fr })}</TableCell>
+                    <TableCell><StatusBadge status={c.status} /></TableCell>
+                    <TableCell className="text-right">{c.responseMs} ms</TableCell>
+                    <TableCell className="hidden text-right sm:table-cell">{c.statusCode ?? '—'}</TableCell>
+                    <TableCell title={c.errorMessage ?? undefined} className="hidden max-w-xs truncate text-muted-foreground md:table-cell">{c.errorMessage ?? '—'}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

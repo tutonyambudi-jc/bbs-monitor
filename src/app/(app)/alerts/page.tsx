@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/page-header';
 import { listAlerts } from '@/lib/actions/alerts';
 import { AlertsPanel } from '@/components/alerts/alerts-panel';
 
@@ -7,7 +8,7 @@ export default async function AlertsPage() {
   const alerts = await listAlerts();
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Alertes</h1>
+      <PageHeader title="Alertes" description="Acquittez une alerte pour signaler qu'elle est prise en charge." />
       <AlertsPanel alerts={alerts} />
     </div>
   );

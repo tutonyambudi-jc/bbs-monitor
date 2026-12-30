@@ -1,19 +1,28 @@
 import type { ServiceStatus } from '@prisma/client';
-import { Badge } from '@/components/ui/badge';
+import { AlertTriangle, CheckCircle2, CircleHelp, XCircle } from 'lucide-react';
+import { STATUS_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
-const config: Record<ServiceStatus, { label: string; className: string }> = {
-  ONLINE: { label: 'ONLINE', className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30' },
-  OFFLINE: { label: 'OFFLINE', className: 'bg-red-500/15 text-red-700 border-red-500/30' },
-  DEGRADED: { label: 'DEGRADED', className: 'bg-amber-500/15 text-amber-800 border-amber-500/30' },
-  UNKNOWN: { label: 'UNKNOWN', className: 'bg-slate-500/15 text-slate-600 border-slate-500/30' },
-};
+// Icône + libellé : le statut reste lisible sans la couleur.
+const config = {
+  ONLINE: { icon: CheckCircle2, className: 'bg-emerald-50 text-emerald-800 ring-emerald-600/25' },
+  OFFLINE: { icon: XCircle, className: 'bg-red-50 text-red-800 ring-red-600/25' },
+  DEGRADED: { icon: AlertTriangle, className: 'bg-amber-50 text-amber-900 ring-amber-600/30' },
+  UNKNOWN: { icon: CircleHelp, className: 'bg-slate-100 text-slate-700 ring-slate-500/25' },
+} as const;
 
 export function StatusBadge({ status, className }: { status: ServiceStatus; className?: string }) {
-  const c = config[status];
+  const { icon: Icon, className: tone } = config[status];
   return (
-    <Badge variant="outline" className={cn(c.className, className)}>
-      {c.label}
-    </Badge>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+        tone,
+        className
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      {STATUS_LABEL[status]}
+    </span>
   );
 }

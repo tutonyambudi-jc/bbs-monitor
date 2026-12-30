@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/page-header';
+import { UsageChart } from '@/components/metrics/usage-chart';
 import { prisma } from '@/lib/prisma';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,45 +16,61 @@ export default async function MetricsPage() {
 
   const latest = metrics[0];
 
+  const points = [...metrics].reverse().map((m) => ({
+    label: format(m.recordedAt, 'dd/MM HH:mm'),
+    cpu: m.cpuPercent,
+    memory: m.memoryPercent,
+  }));
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Métriques serveur</h1>
+      <PageHeader
+        title="Métriques serveur"
+        description={latest ? `${latest.hostname} · charge (1 min) : ${latest.loadAvg1?.toFixed(2) ?? '—'}` : undefined}
+      />
 
-      {latest && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">CPU</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{latest.cpuPercent}%</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">RAM</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{latest.memoryPercent}%</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Load (1m)</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold">{latest.loadAvg1?.toFixed(2) ?? '—'}</p></CardContent></Card>
-        </div>
+      {!latest ? (
+        <p className="rounded-xl bg-card p-10 text-center text-muted-foreground ring-1 ring-foreground/10">
+          Aucune mesure enregistrée. Elles apparaissent après le premier passage de la tâche de vérification.
+        </p>
+      ) : (
+        <>
+          <Card>
+            <CardHeader><CardTitle>Utilisation</CardTitle></CardHeader>
+            <CardContent><UsageChart points={points} /></CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Dernières mesures</CardTitle></CardHeader>
+            <CardContent>
+              <div className="max-h-96 overflow-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="hidden sm:table-cell">Serveur</TableHead>
+                      <TableHead className="text-right">Processeur</TableHead>
+                      <TableHead className="text-right">Mémoire</TableHead>
+                      <TableHead className="hidden text-right sm:table-cell">Charge 1 min</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="tabular-nums">
+                    {metrics.map((m) => (
+                      <TableRow key={m.id}>
+                        <TableCell>{format(m.recordedAt, 'dd/MM HH:mm', { locale: fr })}</TableCell>
+                        <TableCell className="hidden sm:table-cell">{m.hostname}</TableCell>
+                        <TableCell className="text-right">{Math.round(m.cpuPercent)} %</TableCell>
+                        <TableCell className="text-right">{Math.round(m.memoryPercent)} %</TableCell>
+                        <TableCell className="hidden text-right sm:table-cell">{m.loadAvg1?.toFixed(2) ?? '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </>
       )}
-
-      <Card>
-        <CardHeader><CardTitle>Historique</CardTitle></CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Hostname</TableHead>
-                <TableHead>CPU %</TableHead>
-                <TableHead>RAM %</TableHead>
-                <TableHead>Load 1m</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {metrics.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell>{format(m.recordedAt, 'dd/MM/yyyy HH:mm:ss', { locale: fr })}</TableCell>
-                  <TableCell>{m.hostname}</TableCell>
-                  <TableCell>{m.cpuPercent}%</TableCell>
-                  <TableCell>{m.memoryPercent}%</TableCell>
-                  <TableCell>{m.loadAvg1?.toFixed(2) ?? '—'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </div>
   );
 }
