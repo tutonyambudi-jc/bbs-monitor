@@ -37,6 +37,24 @@ Login : `admin@bbs-monitor.com` / `Admin@BBSMonitor2026`
 | `CRON_SECRET` | Auth endpoint cron checks |
 | `PORT` | 3003 |
 
+## Alertes par e-mail
+
+Un e-mail part quand un service change de statut (hors ligne, dégradé, rétabli). Au rétablissement, les alertes en cours du service sont fermées.
+
+| Variable | Description |
+|----------|-------------|
+| `SMTP_HOST`, `SMTP_PORT` | Serveur d'envoi (port 587 par défaut, 465 pour TLS direct) |
+| `SMTP_USER`, `SMTP_PASS` | Identifiants SMTP |
+| `SMTP_FROM` | Expéditeur (par défaut : `SMTP_USER`) |
+| `ALERT_EMAILS` | Destinataires, séparés par des virgules |
+| `APP_URL` | Adresse publique du moniteur (lien dans l'e-mail) |
+
+Tester la configuration :
+
+```bash
+npm run email:test
+```
+
 ## Cron health checks (Dokploy)
 
 Planifier toutes les 1–5 min :
@@ -62,3 +80,4 @@ curl -X POST https://monitor.votredomaine.com/api/cron/check \
 - Historique des checks
 - Métriques serveur CPU / RAM
 - Page alertes
+- Notifications par e-mail
