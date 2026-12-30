@@ -1,4 +1,6 @@
 import type { Service, ServiceStatus } from '@prisma/client';
+import { STATUS_LABEL } from './labels';
+import { notifyStatusChange } from './notifications';
 import { prisma } from './prisma';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -78,32 +80,39 @@ export async function persistHealthCheck(serviceId: string, result: HealthCheckR
     }),
   ]);
 
-  const serviceName = previous?.name ?? serviceId;
+  if (!previous || previous.status === result.status) return;
 
-  if (previous && previous.status !== result.status && result.status !== 'ONLINE') {
+  if (result.status !== 'ONLINE') {
     await prisma.alert.create({
       data: {
         serviceId,
-        title: `Service ${serviceName} — ${result.status}`,
-        message: result.errorMessage ?? `Statut passé à ${result.status} (${result.responseMs} ms)`,
+        title: `Service ${previous.name} — ${STATUS_LABEL[result.status]}`,
+        message: result.errorMessage ?? `Temps de réponse : ${result.responseMs} ms`,
         severity: result.status === 'OFFLINE' ? 'CRITICAL' : 'WARNING',
         status: 'OPEN',
       },
     });
-  }
-
-  if (previous && previous.status !== 'ONLINE' && result.status === 'ONLINE') {
+  } else if (previous.status === 'UNKNOWN') {
+    return; // première vérification réussie : rien à signaler
+  } else {
+    // Rétablissement : on ferme les alertes de panne encore en cours.
+    await prisma.alert.updateMany({
+      where: { serviceId, status: { in: ['OPEN', 'ACKNOWLEDGED'] } },
+      data: { status: 'RESOLVED', resolvedAt: new Date() },
+    });
     await prisma.alert.create({
       data: {
         serviceId,
-        title: `Service ${serviceName} — rétabli`,
-        message: `Le service est de nouveau ONLINE (${result.responseMs} ms)`,
+        title: `Service ${previous.name} — rétabli`,
+        message: `Le service est de nouveau en ligne (${result.responseMs} ms)`,
         severity: 'INFO',
         status: 'RESOLVED',
         resolvedAt: new Date(),
       },
     });
   }
+
+  await notifyStatusChange(previous, result);
 }
 
 export async function checkAllEnabledServices() {
