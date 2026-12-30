@@ -4,7 +4,7 @@ import './globals.css';
 
 const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-jakarta',
 });
 
 export const metadata: Metadata = {

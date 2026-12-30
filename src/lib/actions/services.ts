@@ -121,7 +121,10 @@ export async function checkServiceNow(id: string) {
 
 export async function getDashboardOverview() {
   const [services, openAlerts, latestMetric, recentChecks] = await Promise.all([
-    prisma.service.findMany({ orderBy: { name: 'asc' } }),
+    prisma.service.findMany({
+      orderBy: { name: 'asc' },
+      include: { healthChecks: { orderBy: { checkedAt: 'desc' }, take: 30 } },
+    }),
     prisma.alert.count({ where: { status: 'OPEN' } }),
     prisma.serverMetric.findFirst({ orderBy: { recordedAt: 'desc' } }),
     prisma.healthCheck.findMany({
